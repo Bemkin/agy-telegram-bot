@@ -1,134 +1,88 @@
-# 📱 agy-telegram-bot
+# agy-telegram-bot
 
-> Control your [Google Antigravity](https://antigravity.google) AI coding agent from Telegram — brainstorm, explore code, request changes, run commands, start live tunnels, and screenshot localhost, all from your phone.
+Talk to a [Google Antigravity](https://antigravity.google) coding agent on your own computer from Telegram. You can also run the dev server, get screenshots of your app, open a preview link on your phone, and check git.
 
-<p align="center">
-  <b>Your laptop codes and previews while you're on the go.</b>
-</p>
+Unofficial: not made or endorsed by Google or Telegram. One install serves one person.
 
----
+> **Read this first.** The agent can edit files and run shell commands on your computer without asking you. Plan mode tells the agent not to edit, but no code enforces it. Use this only with projects you trust, on a computer you can afford to have changed.
 
-## ✨ Features
+## Commands
 
-- 💬 **Brainstorm & Explore** — Ask questions about your code, explore dependencies, discuss architecture.
-- 🧠 **Safe Planning Mode** — Agent researches files and drafts structured implementation plans *before* touching source code.
-- 🎛️ **Telegram Mini App (Mission Control)** — Full embedded web IDE cockpit inside Telegram with live preview, logs, and plan tracking (`/app`).
-- 🌐 **Live Cloudflare Tunnel (`/tunnel`)** — Instant public HTTPS URL to browse localhost from your phone.
-- 📸 **Mobile & Desktop Screenshots (`/preview`)** — Snap a live Playwright screenshot of your running app and receive it as a photo in chat.
-- ⚡ **Dev Server Control (`/dev`)** — Start, stop, restart, and tail dev server logs (Vite, Next.js, Expo, etc.) right from Telegram.
-- 🐙 **Git Shortcuts (`/git`)** — Status, diffs, commits, push, and pull with interactive buttons.
-- 🔄 **Smart Model Failover** — Defaults to `gemini-3.7-flash` and seamlessly fails over to `gemini-3.5-flash-lite` if rate limits are reached.
-- 🔒 **Private & Secure** — Only your Telegram User ID is allowed; zero open incoming firewall ports needed.
+| Command | What it does |
+|:--|:--|
+| any text | Sends the message to the agent |
+| `/plan <task>` | Asks for a written plan and saves it. A button then tells the agent to carry it out |
+| `/mode` | Switches between plan and direct mode. Approving a plan also switches to direct mode, and it stays there |
+| `/app` | Opens the Mini App: chat, plan, history, diff summary, dev server logs |
+| `/preview [port] [/path] [mobile]` | Sends a screenshot of a page on localhost |
+| `/tunnel [port]`, `/tunnel stop` | Opens or closes a public link to your dev server |
+| `/dev [start\|stop\|restart\|logs]` | Controls the dev server. `/dev start <command>` runs any command you give it |
+| `/git [diff\|push\|pull\|log]` | Status, change summary, push, pull with rebase, recent commits |
+| `/project <path>`, `/projects` | Switches project |
+| `/model <name>` | Switches the Gemini model |
+| `/status`, `/audit`, `/reset`, `/menu`, `/help` | State, saved log, new conversation, buttons, help |
 
----
+## Setup
 
-## 📱 Command Reference
-
-| Command | Action | Example |
-|:--------|:-------|:--------|
-| `/app` | Launch the Mission Control Telegram Mini App | `/app` |
-| `/tunnel` | Expose localhost and get a live URL | `/tunnel` or `/tunnel 5173` or `/tunnel stop` |
-| `/preview` | Screenshot localhost and send photo in chat | `/preview`, `/preview /dashboard`, `/preview mobile` |
-| `/dev` | Start/stop/restart dev server & view logs | `/dev start`, `/dev restart`, `/dev logs` |
-| `/git` | View Git status, diffs, push, pull, log | `/git`, `/git diff`, `/git push`, `/git pull` |
-| `/model` | Switch AI model dynamically | `/model flash`, `/model pro`, `/model` |
-| `/project` | Switch active workspace directory | `/project C:\path\to\repo` |
-| `/status` | Full system, agent, tunnel, dev server status | `/status` |
-| `/reset` | Clear conversation memory & start fresh | `/reset` |
-| `/help` | Show all available commands | `/help` |
-
----
-
-## 🚀 Quick Start
-
-### Prerequisites
-
-- **Python 3.12+**
-- **Google Antigravity SDK** (`pip install google-antigravity`)
-- A **Gemini API Key** ([Google AI Studio](https://aistudio.google.com/))
-- A **Telegram account**
-
-### 1. Clone & Install Dependencies
+You need Python 3.12 or newer, a [Gemini API key](https://aistudio.google.com/) and a Telegram account.
 
 ```bash
 git clone https://github.com/Bemkin/agy-telegram-bot.git
 cd agy-telegram-bot
+python -m venv .venv
+source .venv/bin/activate           # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 python -m playwright install chromium
-```
-
-### 2. Create Your Telegram Bot
-
-1. Open Telegram and message [@BotFather](https://t.me/BotFather)
-2. Send `/newbot` and follow the prompts to get your bot token.
-
-### 3. Get Your Telegram User ID
-
-1. Message [@userinfobot](https://t.me/userinfobot) on Telegram to get your numeric ID.
-
-### 4. Configure `.env`
-
-```bash
+python -m pycloudflared --version   # downloads cloudflared, needed for /app and /tunnel
 cp .env.example .env
 ```
 
-Edit `.env`:
+1. Create a bot with [@BotFather](https://t.me/BotFather) and get your numeric id from [@userinfobot](https://t.me/userinfobot).
+2. In `.env`, fill in `TELEGRAM_BOT_TOKEN`, `AUTHORIZED_USER_ID` and `GEMINI_API_KEY`. Set `DEFAULT_PROJECT_DIR` and `PROJECTS_ROOT` to real folders.
+3. Run `python bot.py` and send `/start` to your bot.
 
-```env
-TELEGRAM_BOT_TOKEN=your_token_from_botfather
-AUTHORIZED_USER_ID=your_numeric_user_id
-DEFAULT_PROJECT_DIR=C:\Users\you\Projects\my-app
-PROJECTS_ROOT=C:\Users\you\Projects
-GEMINI_API_KEY=your_gemini_api_key
-AGENT_MODEL=gemini-3.7-flash
-```
+## How it works
 
-*(On macOS/Linux, set paths like `DEFAULT_PROJECT_DIR=/home/you/projects/my-app`)*
+- `bot.py` gets Telegram messages by long polling, so you don't open a port on your router.
+- `agent_bridge.py` runs the agent through the Antigravity Python SDK.
+- `server.py` serves the Mini App on `127.0.0.1:9090`. A public Cloudflare tunnel to it opens every time the bot starts.
 
-### 5. Run
+## Security
 
-**Windows:**
-```cmd
-start_bot.bat
-```
-*(or `python bot.py`)*
+**Who can use it.** Every Telegram command checks your user id. Every Mini App API request must carry data signed by Telegram. The server checks the signature, refuses data older than 24 hours, and accepts only your user id (`webapp_auth.py`).
 
-**macOS / Linux:**
-```bash
-chmod +x start_bot.sh
-./start_bot.sh
-```
-*(or `python3 bot.py`)*
+**What it doesn't protect you from:**
 
-Open Telegram on your phone and send `/start` to your bot! 🎉
+- The agent runs as you. Its shell commands can reach anything your account can, including this bot's `.env`. Text inside a repository or web page can mislead it.
+- `/tunnel` links have no login. Anyone with the link can open your dev server.
+- For a plain HTML project, `/dev start` serves the whole folder, including `.env` and `.git`, to your local network. Don't tunnel a folder that holds secrets.
+- Your dev server receives the bot's environment variables, including the bot token and the Gemini key.
+- Prompts and replies are saved as plain text in `logs/` and in `.agent/` inside your project. Add `.agent/` to that project's `.gitignore`.
 
----
+Use the bot in a private chat, not in a group.
 
-## 🧪 Running Tests
+## Known problems
 
-Run the test suite to verify everything is working:
+- If the main model hits its rate limit, the switch to the backup model can hang the bot. Restart it.
+- If the Mini App tunnel drops, the bot doesn't reopen it. Restart the bot.
+- After you switch projects, plans are still saved in the first one. Set `DEFAULT_PROJECT_DIR` and restart before using `/plan` there.
+- "Commit & Push" in the Mini App only pushes, and it reports success even if the push fails.
+- After an approved plan runs in the Mini App, the saved report says "Verified & Completed" even if the agent failed.
+- Voice notes don't work.
+- `stop_bot.bat` can also stop other `cloudflared` tunnels on the same computer.
+
+## Tests
 
 ```bash
 python tests/run_all_tests.py
 ```
 
----
+There are 25 tests. They cover the Mini App login and API, plans, logs and message formatting, with a fake agent. They don't cover the Telegram commands, the tunnel or a real agent run.
 
-## 🔒 Security
+## Contributing
 
-- **User Whitelist**: Only messages from `AUTHORIZED_USER_ID` are processed; all others are rejected and logged.
-- **No Inbound Open Ports**: Uses long polling for Telegram and outbound Cloudflare tunnels for previewing.
-- **Signed Mini App Requests**: The Mission Control API is reachable through a public tunnel, so every `/api` request must carry the Mini App's Telegram-signed `initData`. The server verifies the HMAC signature with your bot token, rejects data older than 24 hours, and only accepts `AUTHORIZED_USER_ID`. No CORS headers are sent, so other websites cannot call the API.
-- **Local Machine Access**: The agent operates directly within your configured project directory.
+See [CONTRIBUTING.md](CONTRIBUTING.md). The most useful change now is real approval: a Telegram button before each edit or command, using the SDK's `ask_user` policy.
 
----
+## License
 
-## 🤝 Contributing
-
-Community contributions are very welcome! Check out [CONTRIBUTING.md](CONTRIBUTING.md) for setup instructions, coding guidelines, and suggested features (Dockerization, voice-to-code, macOS/Linux daemons, and more).
-
----
-
-## 📄 License
-
-MIT — see [LICENSE](LICENSE).
+[MIT](LICENSE)

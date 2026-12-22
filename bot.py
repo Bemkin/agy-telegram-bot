@@ -361,7 +361,7 @@ async def cmd_project(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
     name_or_path = " ".join(context.args).strip()
     target_path = Path(name_or_path)
 
-    # If it's a short name like "Ahun-Watches", look inside PROJECTS_ROOT
+    # If it's a short name like "my-app", look inside PROJECTS_ROOT
     if not target_path.is_dir() and PROJECTS_ROOT.is_dir():
         cand = PROJECTS_ROOT / name_or_path
         if cand.is_dir():

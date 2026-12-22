@@ -51,7 +51,7 @@ class TestAuditLogger(unittest.TestCase):
             response=response,
             project_dir=str(proj_dir),
             model_name="gemini-2.5-flash",
-            user_id=425667436,
+            user_id=123456789,
             mode="act",
         )
 
